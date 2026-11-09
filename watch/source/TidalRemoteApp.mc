@@ -1,4 +1,5 @@
 import Toybox.Application;
+import Toybox.Background;
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.System;
@@ -13,7 +14,7 @@ import Toybox.WatchUi;
 //! Phone -> watch:  ["menu", mixes[], genres[], searchTerms[], radioReady, favorites[]] | ["ok", text] | ["err", text]
 //!                  | ["song", text] | ["note", text]
 //! On newer watches (e.g. Fenix 7 Pro) a device app can also have a glance line, so one app covers both.
-(:glance)
+(:glance, :background)
 class TidalRemoteApp extends Application.AppBase {
     private var _result as ResultView?;
     private var _menu as WatchUi.Menu2?;
@@ -33,6 +34,8 @@ class TidalRemoteApp extends Application.AppBase {
     //! Only called when the full app opens, not for the glance line.
     function getInitialView() as [Views] or [Views, InputDelegates] {
         log("app opened");
+        // Test for the gym problem: a ping every 5 minutes (the shortest allowed), also while an activity runs.
+        Background.registerForTemporalEvent(new Time.Duration(PingService.INTERVAL));
         Communications.registerForPhoneAppMessages(method(:onPhone));
         // Refresh the menu lists in the background; the stored copy is used until the reply arrives.
         // Its reply also sets the connection dot next to the title.
@@ -45,6 +48,10 @@ class TidalRemoteApp extends Application.AppBase {
         var menu = buildMainMenu(title);
         _menu = menu;
         return [menu, new MainMenuDelegate()];
+    }
+
+    function getServiceDelegate() as [System.ServiceDelegate] {
+        return [new PingService()];
     }
 
     function getGlanceView() as [WatchUi.GlanceView] or [WatchUi.GlanceView, WatchUi.GlanceViewDelegate] or Null {
@@ -198,13 +205,46 @@ class CommandListener extends Communications.ConnectionListener {
 
     function onError() as Void {
         log("send failed: phone not reachable");
-        _view.show(false, "Phone not reachable");
+        _view.show(false, "Phone not reachable. Controls menu: Phone off, then on");
         getTidalApp().setReachable(false);
+    }
+}
+
+//! Background task: sends ["ping"] to the phone every few minutes and logs whether it got through.
+//! The phone app logs it and does not answer.
+(:background)
+class PingService extends System.ServiceDelegate {
+    static const INTERVAL = 5 * 60;
+
+    function initialize() {
+        ServiceDelegate.initialize();
+    }
+
+    function onTemporalEvent() as Void {
+        Communications.transmit(["ping"], null, new PingListener());
+    }
+}
+
+(:background)
+class PingListener extends Communications.ConnectionListener {
+    function initialize() {
+        ConnectionListener.initialize();
+    }
+
+    function onComplete() as Void {
+        log("ping ok");
+        Background.exit(null);
+    }
+
+    function onError() as Void {
+        log("ping failed");
+        Background.exit(null);
     }
 }
 
 //! Diagnostics for the gym problem. A sideloaded app writes this to GARMIN/APPS/LOGS/<prg name>.TXT,
 //! but only if that file already exists on the watch.
+(:background)
 function log(text as String) as Void {
     var t = Time.Gregorian.info(Time.now(), Time.FORMAT_SHORT);
     System.println(Lang.format("$1$-$2$ $3$:$4$:$5$ $6$",

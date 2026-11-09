@@ -196,6 +196,8 @@ object WatchLink {
         // A Monkey C array arrives as one List element; flatten it to strings.
         val parts = (if (message.size == 1 && message[0] is List<*>) message[0] as List<*> else message)
             .map { it.toString() }
+        // Test for the gym problem: the watch pings every 5 minutes in the background. Logged, no answer.
+        if (parts.firstOrNull() == "ping") return CommandLog.add(ctx, "Ping from watch")
         val handler = handler ?: return
         scope.launch {
             val reply = handler.handle(parts)
