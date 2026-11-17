@@ -103,7 +103,13 @@ class CommandHandler(private val ctx: Context) {
         val trackId = Regex("\\d+").findAll(mediaId).lastOrNull()?.value
             ?: throw TidalException("No radio for this track")
         if (trackId != mediaId) CommandLog.add(ctx, "Track ID from Tidal: $mediaId")
-        val mixId = withContext(Dispatchers.IO) { api().trackRadioMixId(trackId) }
+        val mixId = try {
+            withContext(Dispatchers.IO) { api().trackRadioMixId(trackId) }
+        } catch (e: TidalException) {
+            // Which song failed, so a rejected ID can be checked later.
+            CommandLog.add(ctx, "Radio failed for \"$title\", ID $mediaId")
+            throw e
+        }
         tidal.playMixId(mixId, shuffle)
         return "Radio: $title"
     }
