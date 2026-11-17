@@ -98,7 +98,11 @@ class CommandHandler(private val ctx: Context) {
 
     private suspend fun radio(shuffle: Boolean): String {
         if (!radioReady()) throw TidalException("Track radio is not set up in the phone app")
-        val (trackId, title) = tidal.currentTrack()
+        val (mediaId, title) = tidal.currentTrack()
+        // Usually just the track number; in some lists (e.g. Favorite tracks) it may carry a prefix.
+        val trackId = Regex("\\d+").findAll(mediaId).lastOrNull()?.value
+            ?: throw TidalException("No radio for this track")
+        if (trackId != mediaId) CommandLog.add(ctx, "Track ID from Tidal: $mediaId")
         val mixId = withContext(Dispatchers.IO) { api().trackRadioMixId(trackId) }
         tidal.playMixId(mixId, shuffle)
         return "Radio: $title"
