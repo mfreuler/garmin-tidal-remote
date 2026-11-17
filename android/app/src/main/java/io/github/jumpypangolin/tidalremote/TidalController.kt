@@ -35,6 +35,7 @@ class TidalController(private val ctx: Context) {
         private const val ACTION_SHUFFLE = "com.aspiro.tidal.player.action.TOGGLE_SHUFFLE"
         private const val ICON_SHUFFLE_ON = "ic_shuffle_active"
         private const val ACTION_FAVORITE = "com.aspiro.tidal.player.action.TOGGLE_FAVORITE"
+        private const val ACTION_TRACK_RADIO = "PLAY_TRACK_MIX"
         private const val ICON_FAVORITE_ON = "ic_favorite_filled"
         private const val CONNECT_TIMEOUT = 10_000L
         private const val PLAY_TIMEOUT = 10_000L
@@ -245,6 +246,29 @@ class TidalController(private val ctx: Context) {
             }
         }
         throw TidalException("Tidal did not start playing")
+    }
+
+    /**
+     * Track radio through Tidal's own "Go to track radio" button, no Tidal API login needed.
+     * Returns false if Tidal doesn't offer the button for the current song.
+     */
+    suspend fun playTrackRadio(autoShuffle: Boolean): Boolean = session { _, c ->
+        val action = c.playbackState?.customActions?.firstOrNull { it.action.endsWith(ACTION_TRACK_RADIO) }
+            ?: return@session false
+        val before = c.metadata?.getString(MediaMetadataCompat.METADATA_KEY_MEDIA_ID) to c.queueTitle?.toString()
+        c.transportControls.sendCustomAction(action.action, action.extras ?: Bundle())
+        val deadline = System.currentTimeMillis() + PLAY_TIMEOUT
+        while (System.currentTimeMillis() < deadline) {
+            delay(200)
+            val now = c.metadata?.getString(MediaMetadataCompat.METADATA_KEY_MEDIA_ID) to c.queueTitle?.toString()
+            if (now != before) {
+                // The button may only load the radio; start it if it is not playing yet.
+                if (c.playbackState?.state != PlaybackStateCompat.STATE_PLAYING) c.transportControls.play()
+                if (autoShuffle && !shuffleOn(c)) c.transportControls.sendCustomAction(ACTION_SHUFFLE, Bundle())
+                return@session true
+            }
+        }
+        throw TidalException("Tidal did not start the track radio")
     }
 
     /** Tidal does not report shuffle mode; its shuffle button icon does. */
