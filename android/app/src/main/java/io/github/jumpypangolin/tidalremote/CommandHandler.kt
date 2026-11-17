@@ -4,7 +4,6 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.HttpURLConnection
 import java.net.URL
@@ -15,7 +14,7 @@ import java.net.URL
  * Watch -> phone:  ["menu"] | ["mix", name] | ["genre", name] | ["search", term] | ["radio"]
  *                  | ["shuffle"] | ["playpause"] | ["next"] | ["prev"] | ["info"] | ["favon"] | ["favoff"] | ["poll"]
  *                  | ["fav", index, name]
- * Phone -> watch:  ["menu", mixes[], genres[], searchTerms[], radioReady, favorites[]] | ["ok", text] | ["err", text]
+ * Phone -> watch:  ["menu", mixes[], genres[], searchTerms[], radioReady (always true), favorites[]] | ["ok", text] | ["err", text]
  *                  | ["song", text] | ["note", text] (information such as "nothing playing", shown without the red "Failed")
  */
 class CommandHandler(private val ctx: Context) {
@@ -27,7 +26,6 @@ class CommandHandler(private val ctx: Context) {
 
     private val config = Config(ctx)
     private val tidal = TidalController(ctx)
-    private var api: TidalApi? = null
 
     /** Must be called on the main thread. */
     suspend fun handle(msg: List<String>): List<Any> {
@@ -80,7 +78,7 @@ class CommandHandler(private val ctx: Context) {
         } catch (e: Exception) {
             config.cachedMixes
         }
-        return listOf("menu", mixes, config.genres, config.searchTerms, radioReady(), config.favorites.map { it.second })
+        return listOf("menu", mixes, config.genres, config.searchTerms, true, config.favorites.map { it.second })
     }
 
     /** The position in the list tells playlists with the same name apart; the name guards against a changed list. */
@@ -93,40 +91,11 @@ class CommandHandler(private val ctx: Context) {
         return pick.second
     }
 
-    /** Track radio needs the Tidal API login; without it the watch hides the menu item. */
-    private fun radioReady() = config.clientId.isNotBlank() && config.clientSecret.isNotBlank()
-
+    /** Uses Tidal's own "Go to track radio" button, so no Tidal API login is needed. */
     private suspend fun radio(shuffle: Boolean): String {
-        val (mediaId, title) = tidal.currentTrack()
-        // Test: Tidal's own "Go to track radio" button first, the Tidal API only as a fallback.
-        if (tidal.playTrackRadio(shuffle)) {
-            CommandLog.add(ctx, "Radio via Tidal button")
-            return "Radio: $title"
-        }
-        if (!radioReady()) throw TidalException("Track radio is not set up in the phone app")
-        // Usually just the track number; from Favorite tracks it comes as "TRACK::7624125".
-        val trackId = Regex("\\d+").findAll(mediaId).lastOrNull()?.value
-            ?: throw TidalException("No radio for this track")
-        val mixId = try {
-            withContext(Dispatchers.IO) { api().trackRadioMixId(trackId) }
-        } catch (e: TidalException) {
-            // Which song failed, so a rejected ID can be checked later.
-            CommandLog.add(ctx, "Radio failed for \"$title\", ID $mediaId")
-            throw e
-        }
-        tidal.playMixId(mixId, shuffle)
+        val (_, title) = tidal.currentTrack()
+        if (!tidal.playTrackRadio(shuffle)) throw TidalException("Tidal has no track radio for this song")
         return "Radio: $title"
-    }
-
-    private fun api(): TidalApi {
-        val current = api
-        if (current != null) return current
-        return TidalApi(config.clientId, config.clientSecret, config.country).also { api = it }
-    }
-
-    /** Settings changed: drop the cached API client so new credentials are used. */
-    fun reset() {
-        api = null
     }
 
     /** Most errors look like something else when the phone is offline, so that is checked first. */

@@ -96,11 +96,6 @@ object WatchLink {
         ciq = null
     }
 
-    /** Settings changed: drop the cached API client so new credentials are used. */
-    fun reset() {
-        handler?.reset()
-    }
-
     /**
      * Undoes a binder-service registration left by the dropped experiment; while it exists Garmin Connect
      * delivers nothing. The SDK shuts down after each removal, so this restarts it. Returns true if it did.

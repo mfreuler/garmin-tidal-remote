@@ -15,7 +15,6 @@ import android.provider.Settings
 import android.text.InputType
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
-import android.text.method.PasswordTransformationMethod
 import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
@@ -32,7 +31,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** Settings screen: phone setup, watch lists, Tidal API login, options, and the command log. */
+/** Settings screen: phone setup, watch lists, options, and the command log. */
 class MainActivity : Activity() {
 
     companion object {
@@ -67,14 +66,10 @@ class MainActivity : Activity() {
     private lateinit var setupSection: Section
     private lateinit var genresSection: Section
     private lateinit var searchSection: Section
-    private lateinit var radioSection: Section
     private lateinit var otherSection: Section
     private lateinit var logMore: Button
     private var showAllLog = false
     private lateinit var terms: EditText
-    private lateinit var clientId: EditText
-    private lateinit var clientSecret: EditText
-    private lateinit var country: EditText
     private lateinit var autoShuffle: CheckBox
     private lateinit var setupStatus: TextView
     private lateinit var genreInfo: TextView
@@ -86,6 +81,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         config = Config(this)
+        config.forgetApiLogin()
         val pad = dp(16)
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -163,19 +159,6 @@ class MainActivity : Activity() {
         searchSection = section("4. Search", key = "open_search", defaultOpen = true)
         add(help("Search terms, one per line, any words. The watch plays a random playlist from Tidal's search results."), top = 0)
         terms = multiline(config.searchTerms).also { add(it, top = 8) }
-
-        radioSection = section("5. Track radio", key = "open_radio", defaultOpen = false)
-        add(help("Optional, only needed for Track radio. Sign in at developer.tidal.com with your Tidal account, " +
-            "create an app, and copy its Client ID and Client secret here."), top = 0)
-        add(label("Client ID"), top = 16)
-        clientId = field("Client ID", config.clientId, false).also { add(it, top = 4) }
-        add(label("Client secret"), top = 16)
-        clientSecret = field("Client secret", config.clientSecret, true).also { add(it, top = 4) }
-        add(label("Country of your Tidal account"), top = 16)
-        add(help("The two-letter code of the country where you signed up for Tidal, for example CH (Switzerland), " +
-            "DE (Germany), GB (United Kingdom), BR (Brazil), US (USA). Pre-filled from your SIM card. " +
-            "Track radio looks up its songs for this country."), top = 4)
-        country = field("CH", config.country, false).also { add(it, top = 8) }
 
         otherSection = section("Other settings", key = "open_options", defaultOpen = false)
         add(label("Permanent notification"), top = 0)
@@ -276,12 +259,8 @@ class MainActivity : Activity() {
         config.genres = checkedGenres()
         config.favorites = Config.sortFavorites(chosenFavorites)
         config.searchTerms = terms.text.lines()
-        config.clientId = clientId.text.toString()
-        config.clientSecret = clientSecret.text.toString()
-        config.country = country.text.toString()
         config.autoShuffle = autoShuffle.isChecked
         updateSummaries()
-        WatchService.start(this) // picks up new API credentials
         Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show()
     }
 
@@ -389,12 +368,10 @@ class MainActivity : Activity() {
 
     /** The one-line summaries shown next to a folded section's heading. */
     private fun updateSummaries() {
-        if (!::radioSection.isInitialized || !::otherSection.isInitialized) return
+        if (!::otherSection.isInitialized) return
         favoritesSection.summary.text = "${chosenFavorites.size} playlists"
         genresSection.summary.text = "${chosenGenres.size} genres"
         searchSection.summary.text = "${terms.text.lines().count { it.isNotBlank() }} search terms"
-        val radio = clientId.text.isNotBlank() && clientSecret.text.isNotBlank()
-        radioSection.summary.text = if (radio) "✓ Set up" else "Not set up"
         otherSection.summary.text = "Auto-shuffle " + if (autoShuffle.isChecked) "on" else "off"
     }
 
@@ -561,17 +538,6 @@ class MainActivity : Activity() {
         setText(lines.joinToString("\n"))
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         minLines = 3
-        styleInput(this)
-    }
-
-    private fun field(hint: String, value: String, secret: Boolean) = EditText(this).apply {
-        this.hint = hint
-        setText(value)
-        inputType = InputType.TYPE_CLASS_TEXT or
-            (if (secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_NORMAL)
-        isSingleLine = true
-        // After isSingleLine, which would otherwise replace the password masking.
-        if (secret) transformationMethod = PasswordTransformationMethod.getInstance()
         styleInput(this)
     }
 

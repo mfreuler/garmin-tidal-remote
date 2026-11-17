@@ -26,7 +26,7 @@ Tidal app → plays the music
 | **Favorites** | Pick one of the playlists you chose in the companion app, sorted by name. **Favorite tracks** plays the songs you hearted in Tidal. |
 | **Genre** | Pick a genre. A random playlist from Tidal's page for that genre starts. |
 | **Search** | Pick a search term. A random playlist from Tidal's search results starts. |
-| **Track radio** | Starts Tidal's radio for the song that is playing. Only shown once the Tidal developer login is set up (see below). |
+| **Track radio** | Starts Tidal's radio for the song that is playing, the same as Tidal's own **Go to track radio**. |
 | **Now playing** | Shows title and artist of the current song, and controls playback (see below). On a touchscreen, tapping "Tidal" at the top of the menu also opens it (needs a watch with Connect IQ 5.1 or newer). |
 
 After each command, the watch shows the result ("OK" with the playlist or song name, or "Failed" with the reason) and vibrates once for OK, twice for a failure.
@@ -53,7 +53,6 @@ The app also appears in the watch's **glance list**, so you can open it during a
 
 - An Android phone with the **Tidal** app (logged in) and the **Garmin Connect** app (paired with the watch).
 - A supported Garmin watch (list below): fēnix 7 and newer, epix Gen 2 and Pro, Enduro 3, Forerunner 255 and newer, Venu 3 and 4, vívoactive 5 and 6, Instinct 3 AMOLED.
-- For Track radio only: a free developer account at [developer.tidal.com](https://developer.tidal.com).
 
 ## Supported watches
 
@@ -154,19 +153,12 @@ In the companion app, section **1. Phone setup**:
 
 Notification access is mandatory; the two battery settings are strongly recommended. All three lines below the buttons should show ✓. As long as the app can't reach Tidal, a **Getting started** box at the top lists these steps, with buttons to the right settings pages; it disappears once the genres load.
 
-### 4. Track radio (optional)
-1. Sign in at [developer.tidal.com](https://developer.tidal.com) with your Tidal account and create an app.
-2. Copy its **Client ID** and **Client secret** into section **5. Track radio** of the companion app.
-3. Check the **country**: the two-letter code of the country where you signed up for Tidal (CH, DE, GB, BR, US, …). It is pre-filled from the SIM card.
-4. Tap **Save**.
-
 ## Security and privacy
 
 Installing an app from outside the Play Store means trusting its developer, so here is what this one can do:
 
 - **Notification access:** required because Tidal only accepts commands from apps that have it. The app doesn't read or store any notifications.
-- **Internet:** used only for Track radio (Tidal's official API, `auth.tidal.com` and `openapi.tidal.com`) and to tell "no internet" apart from other errors (Google's standard check, `connectivitycheck.gstatic.com`). Nothing else is sent anywhere. There's no tracking or analytics.
-- **Your Tidal developer login** stays on the phone, in the app's private storage.
+- **Internet:** used only to tell "no internet" apart from other errors (Google's standard check, `connectivitycheck.gstatic.com`). The app needs no login of its own and sends nothing else anywhere. There's no tracking or analytics.
 - **Other permissions:** run in the background, show its notification, start after a reboot, and ask for the battery exemption.
 
 All source code is in this repository. If in doubt, review it yourself or have someone (or an AI assistant) do it, and build the app from source (see [Building it yourself](#building-it-yourself)). Only a build of your own guarantees the app matches the code you reviewed.
@@ -209,7 +201,7 @@ The Bluetooth hop from the watch to the phone comes on top; in everyday use it w
 - **No hot key.** Garmin does not allow Connect IQ apps on the watch's hot keys. Use the glance list instead.
 - **Previous track** first jumps to the start of the current song if it has played for a few seconds; press it again for the song before.
 - **Auto-shuffle** (Other settings) switches shuffle on after a new playlist starts. The first song is still the playlist's first; only the songs after it are shuffled.
-- **Track radio** needs the Tidal developer login. Without it, the item is hidden on the watch.
+- **Track radio** uses Tidal's own "Go to track radio" button. If Tidal offers no radio for a song, the watch says so.
 - **Phone connection during activities.** Some watch power modes cut most of the phone connection after a while during an activity and keep only the music controls. The watch then still looks connected, but the app gets no reply. If that happens, set up a custom power mode with the phone connection on and use it for the activity. If it's already stuck, ending the activity or restarting the watch brings it back.
 
 ## Troubleshooting

@@ -1,8 +1,6 @@
 package io.github.jumpypangolin.tidalremote
 
 import android.content.Context
-import android.telephony.TelephonyManager
-import java.util.Locale
 
 /** User settings, editable in the app. Lists are stored one entry per line. */
 class Config(private val ctx: Context) {
@@ -54,20 +52,10 @@ class Config(private val ctx: Context) {
         get() = pairs("cachedPlaylists")
         set(v) = setPairs("cachedPlaylists", v)
 
-    var clientId: String
-        get() = prefs.getString("clientId", "")!!
-        set(v) = prefs.edit().putString("clientId", v.trim()).apply()
-
-    var clientSecret: String
-        get() = prefs.getString("clientSecret", "")!!
-        set(v) = prefs.edit().putString("clientSecret", v.trim()).apply()
-
-    /** Country code for the Tidal API; defaults to the SIM card's country, then the phone's region. */
-    var country: String
-        get() = prefs.getString("country", null)
-            ?: ctx.getSystemService(TelephonyManager::class.java)?.simCountryIso?.uppercase()?.ifBlank { null }
-            ?: Locale.getDefault().country.ifBlank { "US" }
-        set(v) = prefs.edit().putString("country", v.trim().uppercase()).apply()
+    /** Version 1.0 stored a Tidal API login for Track radio; it is no longer used, so remove it. */
+    fun forgetApiLogin() {
+        if (prefs.contains("clientSecret")) prefs.edit().remove("clientId").remove("clientSecret").remove("country").apply()
+    }
 
     var autoShuffle: Boolean
         get() = prefs.getBoolean("autoShuffle", false)

@@ -57,14 +57,10 @@ adb shell am broadcast -n io.github.jumpypangolin.tidalremote/.DebugReceiver --e
 adb logcat -s TidalRemote
 ```
 
-## 5. Tidal API credentials (for track radio)
-1. Log in at https://developer.tidal.com → Dashboard → **Create app**.
-2. Copy the Client ID and Client Secret.
-3. Enter them in the companion app's settings. For scripts on this PC, store them in `tidal-api.properties` (git-ignored):
-   ```
-   clientId=...
-   clientSecret=...
-   ```
+## 5. Tidal API credentials (no longer needed)
+Up to version 1.0, Track radio used Tidal's developer API with a Client ID and secret from developer.tidal.com.
+Since 1.1 it uses Tidal's own "Go to track radio" button on the phone, so no Tidal API login is needed.
+The phone app deletes a stored login on its first start.
 
 ## 6. Garmin Connect IQ
 | Item | Location |
