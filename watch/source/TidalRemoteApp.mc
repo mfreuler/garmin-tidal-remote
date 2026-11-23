@@ -231,8 +231,12 @@ class PingListener extends Communications.ConnectionListener {
         ConnectionListener.initialize();
     }
 
+    //! Only once an hour: the watch keeps about 10 KB of log, a line every 5 minutes filled it in a day.
+    //! Failures are always logged.
     function onComplete() as Void {
-        log("ping ok");
+        if (Time.Gregorian.info(Time.now(), Time.FORMAT_SHORT).min < 5) {
+            log("ping ok");
+        }
         Background.exit(null);
     }
 
