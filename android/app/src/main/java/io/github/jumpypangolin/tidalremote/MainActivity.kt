@@ -39,14 +39,14 @@ class MainActivity : Activity() {
         private val ACCENT = Color.rgb(0, 170, 170)
         private val MUTED = Color.rgb(160, 160, 160)
         private val WARNING = Color.rgb(230, 120, 80)
+        private val ALERT = Color.rgb(200, 55, 45)
         private const val GARMIN_CONNECT = "com.garmin.android.apps.connectmobile"
         private val CARD = Color.rgb(38, 38, 42)
         private const val LOG_LINES = 10
         private const val STUCK_HELP = "The watch is connected, but the watch app does not answer. This can happen when the watch " +
             "shares heart rate with a device such as a gym machine.\n\n" +
             "To fix it: force stop Garmin Connect to restore the watch connection. Open its app info below, tap Force stop, " +
-            "then OK. Garmin Connect restarts by itself and the watch app works again within a few seconds.\n\n" +
-            "After a workout, turning the phone connection off and on in the watch's settings works too."
+            "then OK. Garmin Connect restarts by itself and the watch app works again within a few seconds."
         private const val DISCLAIMER = "Tidal Remote is an independent, non-commercial hobby project. " +
             "It is not affiliated with, endorsed or sponsored by TIDAL or Garmin. " +
             "TIDAL and Garmin are trademarks of their respective owners."
@@ -219,7 +219,12 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
             addView(help(STUCK_HELP).apply { setTextColor(WARNING) })
-            addView(button("Open Garmin Connect app info") { openAppInfo(GARMIN_CONNECT) })
+            addView(button("Open Garmin Connect app info") { openAppInfo(GARMIN_CONNECT) }.apply {
+                backgroundTintList = ColorStateList.valueOf(ALERT)
+                setTextColor(Color.WHITE)
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(12)
+            })
         }
         add(stuckHelp, top = 8)
         add(log, top = 8)
