@@ -165,6 +165,21 @@ Installing an app from outside the Play Store means trusting its developer, so h
 
 All source code is in this repository. If in doubt, review it yourself or have someone (or an AI assistant) do it, and build the app from source (see [Building it yourself](#building-it-yourself)). Only a build of your own guarantees the app matches the code you reviewed.
 
+### Checking the downloads
+
+Every release has a file `SHA256SUMS.txt` with a SHA-256 checksum for each download. If a file's checksum matches, it is exactly the file that was published.
+
+- Windows (PowerShell): `Get-FileHash TidalRemote.apk`
+- macOS / Linux, all files at once: `sha256sum -c SHA256SUMS.txt --ignore-missing`
+
+The phone app is signed with the same key in every release. Its certificate's SHA-256 fingerprint is:
+
+```
+51:C3:E2:A4:B0:53:4C:27:DF:9B:60:A0:02:0F:13:0F:FF:64:92:3E:89:84:45:44:E7:CA:74:1F:EF:DA:8C:85
+```
+
+You can compare it with `apksigner verify --print-certs TidalRemote.apk` (Android SDK) or with an app such as [AppVerifier](https://github.com/soupslurpr/AppVerifier). Android also refuses an update signed with a different key, so later versions can only come from the same source.
+
 ## Uninstalling
 
 - **Watch:** on the watch, open **Settings → Activities & Apps → Tidal Remote → Delete**. Don't try it in Garmin Connect on the phone: for sideloaded apps it shows "Unable to Update Settings", and the watch may restart.
