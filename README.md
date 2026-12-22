@@ -183,7 +183,7 @@ You can compare it with `apksigner verify --print-certs TidalRemote.apk` (Androi
 ## Uninstalling
 
 - **Watch:** on the watch, open **Settings → Activities & Apps → Tidal Remote → Delete**. Don't try it in Garmin Connect on the phone: for sideloaded apps it shows "Unable to Update Settings", and the watch may restart.
-- **Phone:** uninstall **Tidal Remote** like any other app. Its settings, including the Tidal developer login, are deleted with it.
+- **Phone:** uninstall **Tidal Remote** like any other app. Its settings are deleted with it.
 
 ## Changing the lists
 
@@ -212,14 +212,13 @@ The Bluetooth hop from the watch to the phone comes on top; in everyday use it w
 
 ## Known limitations
 
-- **Permanent notification.** The companion app runs as a background service, and Android requires a notification for that. Swiping it away can break the connection, so the app posts it again. To hide it, turn off the notification category **"Watch connection"** in the phone's settings (Settings → Apps → Tidal Remote → Notifications); the app keeps working. A mode where Garmin Connect wakes the app for each command was tried and dropped: Garmin Connect 5.30.1 never delivered the messages.
+- **Permanent notification.** The companion app runs as a background service, and Android requires a notification for that. Swiping it away can break the connection, so the app posts it again. To hide it, turn off the notification category **"Watch connection"** in the phone's settings (Settings → Apps → Tidal Remote → Notifications); the app keeps working.
 - **Unofficial interface.** The app uses the interface Tidal offers Android Auto. A Tidal update could change it; mix and genre names are matched by text.
 - **Notification access is required**, because Tidal only accepts callers that have it.
-- **No hot key.** Garmin does not allow Connect IQ apps on the watch's hot keys. Use the glance list instead.
-- **Previous track** first jumps to the start of the current song if it has played for a few seconds; press it again for the song before.
+- **No hot key.** Garmin does not allow Connect IQ apps on the watch's hot keys. Use the glance list instead, or assign "Recent Apps" to a hot key.
 - **Auto-shuffle** (Other settings) switches shuffle on after a new playlist starts. The first song is still the playlist's first; only the songs after it are shuffled.
 - **Track radio** uses Tidal's own "Go to track radio" button. If Tidal offers no radio for a song, the watch says so.
-- **Heart rate broadcast blocks the app.** If the watch broadcasts heart rate during an activity *and* a device such as a gym machine is connected to it, the app can stop reaching the phone after a while. The watch still shows the phone as connected. Broadcasting with nothing connected is fine. To avoid it, end the connection on the device or turn off the broadcast once you're done with it. If it's already stuck:
+- **Heart rate broadcast may block the app.** If the watch broadcasts heart rate during an activity *and* a device such as a gym machine is connected to it, the app may stop reaching the phone after a while. The watch still shows the phone as connected, and music will continue playing. Broadcasting with nothing connected is fine. To fix it:
   - during the activity: force stop **Garmin Connect** on the phone (Settings → Apps → Garmin Connect → Force stop). It restarts by itself and the app works again within seconds;
   - after the activity: turn the phone connection off and on in the watch's settings.
 
