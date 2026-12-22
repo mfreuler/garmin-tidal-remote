@@ -141,27 +141,33 @@ object WatchLink {
      * Asks Garmin Connect for each watch's state and whether Tidal Remote is installed on it. The second
      * answer comes from the watch itself, so it tests the same channel the watch app's commands use.
      */
-    fun check(ctx: Context) {
+    /** [onAnswer] gets false only if the watch is connected but its app did not answer: the stuck case. */
+    fun check(ctx: Context, onAnswer: (Boolean) -> Unit = {}) {
         val instance = ciq ?: return CommandLog.add(ctx, "Check: not connected to Garmin Connect")
         try {
             for (device in instance.knownDevices ?: emptyList()) {
-                CommandLog.add(ctx, "Check ${device.friendlyName}: ${instance.getDeviceStatus(device).name.lowercase().replace('_', ' ')}")
+                val status = instance.getDeviceStatus(device)
+                CommandLog.add(ctx, "Check ${device.friendlyName}: ${status.name.lowercase().replace('_', ' ')}")
                 var answered = false
                 instance.getApplicationInfo(Config.WATCH_APP_IDS[0], device, object : ConnectIQ.IQApplicationInfoListener {
                     override fun onApplicationInfoReceived(app: IQApp) {
                         answered = true
                         CommandLog.add(ctx, "Check: watch answered, Tidal Remote installed")
+                        onAnswer(true)
                     }
 
                     override fun onApplicationNotInstalled(applicationId: String) {
                         answered = true
                         CommandLog.add(ctx, "Check: watch answered, Tidal Remote not installed")
+                        onAnswer(true)
                     }
                 })
                 // "Connected" only means Bluetooth; silence here means the watch's app channel is stuck.
                 scope.launch {
                     delay(CHECK_TIMEOUT)
-                    if (!answered) CommandLog.add(ctx, "Check: NO answer from the watch. Force stop Garmin Connect (App info), or turn the phone connection off and on in the watch's settings")
+                    if (answered) return@launch
+                    CommandLog.add(ctx, "Check: NO answer from the watch")
+                    if (status == IQDevice.IQDeviceStatus.CONNECTED) onAnswer(false)
                 }
             }
         } catch (e: InvalidStateException) {
