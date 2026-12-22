@@ -1,5 +1,4 @@
 import Toybox.Application;
-import Toybox.Background;
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.System;
@@ -11,10 +10,10 @@ import Toybox.WatchUi;
 //! Watch -> phone:  ["menu"] | ["mix", name] | ["genre", name] | ["search", term] | ["radio"]
 //!                  | ["shuffle"] | ["playpause"] | ["next"] | ["prev"] | ["info"] | ["favon"] | ["favoff"] | ["poll"]
 //!                  | ["fav", index, name]
-//! Phone -> watch:  ["menu", mixes[], genres[], searchTerms[], radioReady, favorites[]] | ["ok", text] | ["err", text]
+//! Phone -> watch:  ["menu", mixes[], genres[], searchTerms[], radioReady, favorites[], playingSong] | ["ok", text] | ["err", text]
 //!                  | ["song", text] | ["note", text]
 //! On newer watches (e.g. Fenix 7 Pro) a device app can also have a glance line, so one app covers both.
-(:glance, :background)
+(:glance)
 class TidalRemoteApp extends Application.AppBase {
     private var _result as ResultView?;
     private var _menu as WatchUi.Menu2?;
@@ -26,6 +25,8 @@ class TidalRemoteApp extends Application.AppBase {
     private var _listCommand as String = "";
     private var _listKey as String = "";
     private var _listNames as Array = [];
+    // True until the user picks something: the first menu reply may then open Now playing by itself.
+    private var _autoNowPlaying as Boolean = true;
 
     function initialize() {
         AppBase.initialize();
@@ -34,8 +35,6 @@ class TidalRemoteApp extends Application.AppBase {
     //! Only called when the full app opens, not for the glance line.
     function getInitialView() as [Views] or [Views, InputDelegates] {
         log("app opened");
-        // Test for the gym problem: a ping every 5 minutes (the shortest allowed), also while an activity runs.
-        Background.registerForTemporalEvent(new Time.Duration(PingService.INTERVAL));
         Communications.registerForPhoneAppMessages(method(:onPhone));
         // Refresh the menu lists in the background; the stored copy is used until the reply arrives.
         // Its reply also sets the connection dot next to the title.
@@ -50,22 +49,36 @@ class TidalRemoteApp extends Application.AppBase {
         return [menu, new MainMenuDelegate()];
     }
 
-    function getServiceDelegate() as [System.ServiceDelegate] {
-        return [new PingService()];
-    }
-
     function getGlanceView() as [WatchUi.GlanceView] or [WatchUi.GlanceView, WatchUi.GlanceViewDelegate] or Null {
         return [new TidalGlanceView()];
     }
 
+    //! Something is playing when the app opens: show Now playing right away, without another request.
+    //! Only while the main menu is still untouched, so it never jumps over a screen the user chose.
+    private function openNowPlaying(song as String) as Void {
+        if (!_autoNowPlaying || song.length() == 0) {
+            return;
+        }
+        var view = new ResultView("Now playing", false);
+        _result = view;
+        WatchUi.pushView(view, new NowPlayingDelegate(view), WatchUi.SLIDE_LEFT);
+        view.show(true, song);
+    }
+
     //! Sends a command to the phone and shows the result screen.
     function sendCommand(cmd as Array<String>, title as String) as Void {
+        _autoNowPlaying = false;
         var info = "info".equals(cmd[0]);
         var view = new ResultView(title, !info);
         _result = view;
         WatchUi.pushView(view, info ? new NowPlayingDelegate(view) : new WatchUi.BehaviorDelegate(), WatchUi.SLIDE_LEFT);
         log("send " + cmd[0]);
         Communications.transmit(cmd, null, new CommandListener(view));
+    }
+
+    //! The user picked something in the main menu: no automatic Now playing after that.
+    function userActed() as Void {
+        _autoNowPlaying = false;
     }
 
     function showingList(title as String, command as String, key as String) as Void {
@@ -164,6 +177,10 @@ class TidalRemoteApp extends Application.AppBase {
                 Lists.save(Lists.FAVORITES, data[5]);
             }
             refreshList();
+            if (data.size() > 6) {
+                openNowPlaying(data[6].toString());
+            }
+            _autoNowPlaying = false;
         } else if (_result != null && "song".equals(kind) && data.size() > 1) {
             (_result as ResultView).updateSong(data[1].toString());
         } else if (_result != null && "note".equals(kind)) {
@@ -210,45 +227,8 @@ class CommandListener extends Communications.ConnectionListener {
     }
 }
 
-//! Background task: sends ["ping"] to the phone every few minutes and logs whether it got through.
-//! The phone app logs it and does not answer.
-(:background)
-class PingService extends System.ServiceDelegate {
-    static const INTERVAL = 5 * 60;
-
-    function initialize() {
-        ServiceDelegate.initialize();
-    }
-
-    function onTemporalEvent() as Void {
-        Communications.transmit(["ping"], null, new PingListener());
-    }
-}
-
-(:background)
-class PingListener extends Communications.ConnectionListener {
-    function initialize() {
-        ConnectionListener.initialize();
-    }
-
-    //! Only once an hour: the watch keeps about 10 KB of log, a line every 5 minutes filled it in a day.
-    //! Failures are always logged.
-    function onComplete() as Void {
-        if (Time.Gregorian.info(Time.now(), Time.FORMAT_SHORT).min < 5) {
-            log("ping ok");
-        }
-        Background.exit(null);
-    }
-
-    function onError() as Void {
-        log("ping failed");
-        Background.exit(null);
-    }
-}
-
-//! Diagnostics for the gym problem. A sideloaded app writes this to GARMIN/APPS/LOGS/<prg name>.TXT,
+//! Diagnostics. A sideloaded app writes this to GARMIN/APPS/LOGS/<prg name>.TXT,
 //! but only if that file already exists on the watch.
-(:background)
 function log(text as String) as Void {
     var t = Time.Gregorian.info(Time.now(), Time.FORMAT_SHORT);
     System.println(Lang.format("$1$-$2$ $3$:$4$:$5$ $6$",

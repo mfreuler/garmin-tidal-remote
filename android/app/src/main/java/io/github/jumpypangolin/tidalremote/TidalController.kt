@@ -135,6 +135,11 @@ class TidalController(private val ctx: Context) {
     /** Title and artist of the current track, on two lines. */
     suspend fun nowPlaying(): String = session { _, c -> songInfo(c) ?: throw NothingPlaying("Nothing playing in Tidal") }
 
+    /** The current song if Tidal is playing right now, else "". The watch then opens Now playing directly. */
+    suspend fun playingSong(): String = session { _, c ->
+        if (c.playbackState?.state == PlaybackStateCompat.STATE_PLAYING) songInfo(c) ?: "" else ""
+    }
+
     /** Skips to the next or previous track; returns the new title and artist. */
     suspend fun skip(forward: Boolean): String = session { _, c ->
         val before = c.metadata?.getString(MediaMetadataCompat.METADATA_KEY_MEDIA_ID)

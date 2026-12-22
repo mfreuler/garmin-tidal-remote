@@ -14,7 +14,8 @@ import java.net.URL
  * Watch -> phone:  ["menu"] | ["mix", name] | ["genre", name] | ["search", term] | ["radio"]
  *                  | ["shuffle"] | ["playpause"] | ["next"] | ["prev"] | ["info"] | ["favon"] | ["favoff"] | ["poll"]
  *                  | ["fav", index, name]
- * Phone -> watch:  ["menu", mixes[], genres[], searchTerms[], radioReady (always true), favorites[]] | ["ok", text] | ["err", text]
+ * Phone -> watch:  ["menu", mixes[], genres[], searchTerms[], radioReady (always true), favorites[], playingSong ("" if not playing)]
+ *                  | ["ok", text] | ["err", text]
  *                  | ["song", text] | ["note", text] (information such as "nothing playing", shown without the red "Failed")
  */
 class CommandHandler(private val ctx: Context) {
@@ -78,7 +79,12 @@ class CommandHandler(private val ctx: Context) {
         } catch (e: Exception) {
             config.cachedMixes
         }
-        return listOf("menu", mixes, config.genres, config.searchTerms, true, config.favorites.map { it.second })
+        val playing = try {
+            tidal.playingSong()
+        } catch (e: Exception) {
+            ""
+        }
+        return listOf("menu", mixes, config.genres, config.searchTerms, true, config.favorites.map { it.second }, playing)
     }
 
     /** The position in the list tells playlists with the same name apart; the name guards against a changed list. */

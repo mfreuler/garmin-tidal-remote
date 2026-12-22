@@ -77,6 +77,7 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
+        getTidalApp().userActed();
         var id = item.getId();
         if (id == :mix) {
             pushList("My Mix", "mix", Lists.MIXES);

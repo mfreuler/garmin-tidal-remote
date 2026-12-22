@@ -7,7 +7,6 @@ import com.garmin.android.connectiq.IQDevice
 import com.garmin.android.connectiq.exception.InvalidStateException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -22,7 +21,6 @@ import kotlinx.coroutines.withContext
 object WatchLink {
 
     private const val CHECK_TIMEOUT = 10_000L
-    private const val SILENCE_LIMIT = 12 * 60_000L
 
     /** Set by the debug build to use the Connect IQ simulator over adb instead of the real watch. */
     var connectType = ConnectIQ.IQConnectType.WIRELESS
@@ -34,9 +32,6 @@ object WatchLink {
     /** Bumped on every start and stop, so callbacks from an old connection are ignored. */
     private var generation = 0
     private var ready = false
-    /** When the watch was last heard from; the watch pings every 5 minutes. */
-    private var lastHeard = System.currentTimeMillis()
-    private var watchdog: Job? = null
 
     /** Must be called on the main thread. */
     fun start(context: Context) {
@@ -44,7 +39,6 @@ object WatchLink {
         stop(ctx)
         handler = CommandHandler(ctx)
         val gen = ++generation
-        startWatchdog(ctx)
         val instance = ConnectIQ.getInstance(ctx, connectType)
         ciq = instance
         instance.initialize(ctx, false, object : ConnectIQ.ConnectIQListener {
@@ -70,34 +64,6 @@ object WatchLink {
                 reconnectLater(ctx, gen, 5_000L)
             }
         })
-    }
-
-    /**
-     * Test for the gym problem: Garmin Connect sometimes stops passing messages between the watch and this
-     * app, while the watch still shows as connected; restarting Garmin Connect fixed it. If no ping arrived
-     * for 12 minutes while the watch is connected, rebuild the connection to Garmin Connect.
-     */
-    private fun startWatchdog(ctx: Context) {
-        if (watchdog != null) return
-        lastHeard = System.currentTimeMillis()
-        watchdog = scope.launch {
-            while (true) {
-                delay(60_000L)
-                if (System.currentTimeMillis() - lastHeard < SILENCE_LIMIT || !watchConnected()) continue
-                lastHeard = System.currentTimeMillis()
-                CommandLog.add(ctx, "No ping from the watch for 12 min: reconnecting to Garmin Connect")
-                start(ctx)
-            }
-        }
-    }
-
-    private fun watchConnected(): Boolean = try {
-        val instance = ciq
-        instance != null && (instance.knownDevices ?: emptyList()).any {
-            instance.getDeviceStatus(it) == IQDevice.IQDeviceStatus.CONNECTED
-        }
-    } catch (e: Exception) {
-        false
     }
 
     private fun reconnectLater(ctx: Context, gen: Int, wait: Long) {
@@ -195,10 +161,7 @@ object WatchLink {
                 // "Connected" only means Bluetooth; silence here means the watch's app channel is stuck.
                 scope.launch {
                     delay(CHECK_TIMEOUT)
-                    if (answered) return@launch
-                    // Test: rebuilding the connection may unstick Garmin Connect (restarting it did).
-                    CommandLog.add(ctx, "Check: NO answer from the watch. Reconnecting to Garmin Connect, check again in a few seconds")
-                    start(ctx)
+                    if (!answered) CommandLog.add(ctx, "Check: NO answer from the watch. Force stop Garmin Connect (App info), or turn the phone connection off and on in the watch's settings")
                 }
             }
         } catch (e: InvalidStateException) {
@@ -226,11 +189,8 @@ object WatchLink {
 
     private fun onMessage(instance: ConnectIQ, ctx: Context, device: IQDevice, app: IQApp, message: List<Any>) {
         // A Monkey C array arrives as one List element; flatten it to strings.
-        lastHeard = System.currentTimeMillis()
         val parts = (if (message.size == 1 && message[0] is List<*>) message[0] as List<*> else message)
             .map { it.toString() }
-        // Test for the gym problem: the watch pings every 5 minutes in the background. Logged, no answer.
-        if (parts.firstOrNull() == "ping") return CommandLog.add(ctx, "Ping from watch")
         val handler = handler ?: return
         scope.launch {
             val reply = handler.handle(parts)
