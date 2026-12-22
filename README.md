@@ -47,6 +47,8 @@ Shuffle and favorites need a touchscreen with touch switched on. If touch is tur
 
 While the screen is open, it checks for a new song every 30 seconds.
 
+If Tidal is playing when you open the app, Now playing opens by itself after a second or two. BACK takes you to the menu.
+
 The app also appears in the watch's **glance list**, so you can open it during an activity.
 
 ## Requirements
@@ -202,7 +204,9 @@ The Bluetooth hop from the watch to the phone comes on top; in everyday use it w
 - **Previous track** first jumps to the start of the current song if it has played for a few seconds; press it again for the song before.
 - **Auto-shuffle** (Other settings) switches shuffle on after a new playlist starts. The first song is still the playlist's first; only the songs after it are shuffled.
 - **Track radio** uses Tidal's own "Go to track radio" button. If Tidal offers no radio for a song, the watch says so.
-- **Phone connection during activities.** Some watch power modes cut most of the phone connection after a while during an activity and keep only the music controls. The watch then still looks connected, but the app gets no reply. If that happens, set up a custom power mode with the phone connection on and use it for the activity. If it's already stuck, ending the activity or restarting the watch brings it back.
+- **Heart rate broadcast blocks the app.** If the watch broadcasts heart rate during an activity *and* a device such as a gym machine is connected to it, the app can stop reaching the phone after a while. The watch still shows the phone as connected. Broadcasting with nothing connected is fine. To avoid it, end the connection on the device or turn off the broadcast once you're done with it. If it's already stuck:
+  - during the activity: force stop **Garmin Connect** on the phone (Settings → Apps → Garmin Connect → Force stop). It restarts by itself and the app works again within seconds;
+  - after the activity: turn the phone connection off and on in the watch's settings.
 
 ## Troubleshooting
 
@@ -211,13 +215,13 @@ The **Debugging** section at the bottom of the companion app lists what the watc
 | Watch shows | Likely cause |
 |-------------|--------------|
 | Phone not reachable | Watch not connected to the phone (Bluetooth, Garmin Connect). |
-| No reply from phone | The companion app is not running: open it once, check the battery setting, don't swipe the notification away. During an activity, see *Phone connection during activities* above. Right after Garmin Connect updated itself, the companion app reconnects on its own: try again after a few seconds. |
+| No reply from phone | The companion app is not running: open it once, check the battery setting, don't swipe the notification away. During an activity, see *Heart rate broadcast blocks the app* above. Right after Garmin Connect updated itself, the companion app reconnects on its own: try again after a few seconds. |
 | Tidal refused (notification access on?) | Notification access is off, or Tidal cached an earlier refusal: switch the access on (allow restricted settings first if Android asks) and force-stop Tidal once. |
 | No internet connection | The phone can't reach the internet. Commands that need Tidal's servers can't work until it's back. |
 | Genre not found / Mix not found | The name no longer matches Tidal: re-tick the genre in the companion app. |
 | Nothing playing in Tidal | Track radio and Now playing need a song loaded in Tidal. |
 
-In the companion app, **Check watch connection** asks the watch app for an answer. "Connected" alone only means Bluetooth; if the log then says the watch gave no answer, restart the watch.
+In the companion app, **Check watch connection** asks the watch app for an answer. "Connected" alone only means Bluetooth; if the log then says the watch gave no answer, force stop Garmin Connect, or turn the phone connection off and on in the watch's settings.
 
 ## Project layout
 
