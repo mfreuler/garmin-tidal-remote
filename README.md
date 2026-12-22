@@ -229,7 +229,7 @@ The **Debugging** section at the bottom of the companion app lists what the watc
 | Watch shows | Likely cause |
 |-------------|--------------|
 | Phone not reachable | Watch not connected to the phone (Bluetooth, Garmin Connect). |
-| No reply from phone | The companion app is not running: open it once, check the battery setting, don't swipe the notification away. During an activity, see *Heart rate broadcast blocks the app* above. Right after Garmin Connect updated itself, the companion app reconnects on its own: try again after a few seconds. |
+| No reply from phone | The companion app is not running: open it once, check the battery setting, don't swipe the notification away. During an activity, see *Heart rate broadcast may block the app* above. Right after Garmin Connect updated itself, the companion app reconnects on its own: try again after a few seconds. |
 | Tidal refused (notification access on?) | Notification access is off, or Tidal cached an earlier refusal: switch the access on (allow restricted settings first if Android asks) and force-stop Tidal once. |
 | No internet connection | The phone can't reach the internet. Commands that need Tidal's servers can't work until it's back. |
 | Genre not found / Mix not found | The name no longer matches Tidal: re-tick the genre in the companion app. |
